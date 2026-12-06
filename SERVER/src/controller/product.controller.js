@@ -78,12 +78,118 @@ export const createNewProductController = async (req, res) => {
 export const fetchAllProductController = async (req, res) => {
     try {
 
-        const allProducts = await productModel.find()
+        const isPaginated = req.query.page !== undefined || req.query.limit !== undefined
+
+        if (!isPaginated) {
+            const allProducts = await productModel.find()
+
+            return res.status(200).json({
+                message: "all products data fetched successfully",
+                data: {
+                    allProducts
+                }
+            })
+        }
+
+        const page = Number(req.query.page ?? 1)
+        const requestedLimit = Number(req.query.limit ?? 15)
+        if (!Number.isInteger(page) || page < 1 || !Number.isInteger(requestedLimit) || requestedLimit < 1) {
+            return res.status(400).json({ message: "Page and limit must be positive integers." })
+        }
+        const limit = Math.min(requestedLimit, 100)
+        const filter = {}
+
+        if (typeof req.query.category === "string" && req.query.category.trim()) {
+            const categoryAliases = {
+                shirt: ["Shirt", "shirts"],
+                top: ["Top", "tops"],
+                "t-shirt": ["T-Shirt", "T-Shirts", "T-Shirt | Polo"],
+                jean: ["Jean", "Jeans"],
+                trouser: ["Trouser", "Trousers"],
+                "cargo pant": ["Cargo pant", "Cargo pants"],
+                jogger: ["Jogger", "Joggers"],
+                short: ["Short", "Shorts"],
+                overshirt: ["Overshirt", "Overshirts"],
+                perfume: ["Perfume", "Perfumes"],
+                accessory: ["Accessory", "Accessories"],
+                bag: ["Bag", "Bags"],
+                belt: ["Belt", "Belts"],
+                sunglass: ["Sunglass", "Sunglasses"],
+                sweater: ["Sweater", "Sweaters"],
+                jacket: ["Jacket", "Jackets"]
+            }
+            const category = req.query.category.trim()
+            filter.category = { $in: categoryAliases[category.toLowerCase()] || [category] }
+        }
+
+        const search = typeof req.query.search === "string"
+            ? req.query.search.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+            : ""
+        const searchWords = search.split(/\s+/).filter(Boolean)
+        const underPrice = search.match(/\b(?:under|below)\s+(\d+(?:\.\d+)?)\b/)
+        const overPrice = search.match(/\b(?:over|above)\s+(\d+(?:\.\d+)?)\b/)
+        const ignoredTerms = new Set(["for", "the", "under", "below", "over", "above", "less", "than", "men", "man", "women", "woman", "unisex"])
+        const terms = searchWords
+            .map((term) => term.endsWith("s") && !term.endsWith("ses") ? term.slice(0, -1) : term)
+            .filter((term) => !ignoredTerms.has(term) && !/^\d+(?:\.\d+)?$/.test(term))
+            .slice(0, 10)
+
+        if (terms.length) {
+            filter.$and = terms.map((term) => ({
+                title: { $regex: term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" }
+            }))
+        }
+
+        const queryGender = searchWords.some((term) => ["women", "woman", "womens"].includes(term))
+            ? "female"
+            : searchWords.some((term) => ["men", "man", "mens"].includes(term))
+                ? "male"
+                : searchWords.includes("unisex") ? "unisex" : ""
+        const gender = typeof req.query.gender === "string" && req.query.gender
+            ? req.query.gender
+            : queryGender
+        if (gender) {
+            filter.gender = gender === "unisex" ? { $in: ["unisex", "neutral"] } : gender
+        }
+
+        const minPriceValue = req.query.minPrice !== undefined && req.query.minPrice !== ""
+            ? Number(req.query.minPrice)
+            : overPrice ? Number(overPrice[1]) : null
+        const maxPriceValue = req.query.maxPrice !== undefined && req.query.maxPrice !== ""
+            ? Number(req.query.maxPrice)
+            : underPrice ? Number(underPrice[1]) : null
+        if ((minPriceValue !== null && (!Number.isFinite(minPriceValue) || minPriceValue < 0))
+            || (maxPriceValue !== null && (!Number.isFinite(maxPriceValue) || maxPriceValue < 0))
+            || (minPriceValue !== null && maxPriceValue !== null && minPriceValue > maxPriceValue)) {
+            return res.status(400).json({ message: "The price range is invalid." })
+        }
+        if (minPriceValue !== null || maxPriceValue !== null) {
+            filter["price.amount"] = {}
+            if (minPriceValue !== null) filter["price.amount"].$gte = minPriceValue
+            if (maxPriceValue !== null) filter["price.amount"].$lte = maxPriceValue
+        }
+
+        const sortFields = { price: "price.amount", title: "title", createdAt: "createdAt" }
+        const sortField = typeof req.query.sort === "string" ? sortFields[req.query.sort] : null
+        const sortOrder = req.query.order === "asc" ? 1 : -1
+        const sort = sortField ? { [sortField]: sortOrder, _id: 1 } : { _id: 1 }
+        const skip = (page - 1) * limit
+        const [allProducts, total] = await Promise.all([
+            productModel.find(filter).sort(sort).skip(skip).limit(limit),
+            productModel.countDocuments(filter)
+        ])
 
         res.status(200).json({
             message: "all products data fetched successfully",
             data: {
-                allProducts
+                allProducts,
+                pagination: {
+                    page,
+                    limit,
+                    total,
+                    totalPages: Math.ceil(total / limit),
+                    hasMore: skip + allProducts.length < total
+                }
             }
         })
 
