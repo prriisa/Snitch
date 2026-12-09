@@ -13,8 +13,16 @@ const RegisterSchema = new mongoose.Schema({
         unique: [true, "email must be unique"]
     },
     passwordHash: {
-        required: [true, "password field is required"],
+        required: [function (){
+            return !this.googleId
+        }, "password field is required"],
         type: String
+    },
+    googleId : {//null 
+        type : String,
+        unique : true,
+        sparse : true
+
     },
     role: {
         type: String,

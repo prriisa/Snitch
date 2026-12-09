@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { useDispatch } from "react-redux";
 import { setToast } from "../../../../shared/state/toastSlice";
 import { useRegister } from "../../hooks/useRegister";
+import GoogleAuthButton from "./GoogleAuthButton";
 
 const Register = () => {
 
@@ -59,7 +60,7 @@ const Register = () => {
         </div>
 
         {/* Right side - form + mobile image */}
-        <div className="flex w-full flex-col px-6 py-6 md:min-h-0 md:w-1/2 md:py-10">
+        <div className="flex w-full flex-col px-6 py-6 md:h-full md:min-h-0 md:w-1/2 md:overflow-y-auto md:py-10">
 
           {/* Mobile Image (full width, no space) */}
           <img
@@ -183,6 +184,7 @@ const Register = () => {
                 {isSubmitting ? "Creating account..." : "Register"}
               </button>
 
+              <GoogleAuthButton />
 
               {/* Error Message */}
               <p className="text-red-500 mt-[-20px]">{registerError}</p>

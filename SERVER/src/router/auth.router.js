@@ -10,13 +10,40 @@ import {
     logOutController,
     setDefaultSavedAddressController,
     updateMyProfileController,
-    updateSavedAddressController
+    updateSavedAddressController,
+    googleCallbackController
 } from "../controller/auth.controller.js"
 import { loginValidator, registerValidator } from "../validator/auth.validator.js"
 import authenticate from "../middleware/auth.middleware.js"
 import allowedOrigins from "../config/allowedOrigins.js"
+import passport from "../config/passport.js"
 
 let authRouter = Router()
+
+
+authRouter.get("/google",
+    passport.authenticate('google', {
+        session: false,
+        scope: ['profile', 'email'],
+        prompt: "select_account"
+    })
+)
+
+authRouter.get("/google/callback",
+    passport.authenticate("google", {
+        session: false,
+        failureRedirect: `${allowedOrigins[0]}/login?error=google_auth_failed`
+    }),
+    googleCallbackController
+)
+
+
+
+authRouter.get("/", (req, res) => {
+    res.send("All Done")
+})
+
+
 
 authRouter.post("/register", registerValidator, registerUserController)
 
@@ -38,6 +65,6 @@ authRouter.patch("/addresses/:addressId", authenticate, updateSavedAddressContro
 authRouter.patch("/addresses/:addressId/default", authenticate, setDefaultSavedAddressController)
 authRouter.delete("/addresses/:addressId", authenticate, deleteSavedAddressController)
 
-authRouter.post("/logOut", authenticate, logOutController )
+authRouter.post("/logOut", authenticate, logOutController)
 
 export default authRouter

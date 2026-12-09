@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { setToast } from "../../../../shared/state/toastSlice";
 import { useLogin } from "../../hooks/useLogin";
+import GoogleAuthButton from "./GoogleAuthButton";
 
 const Login = () => {
 
@@ -17,6 +18,7 @@ const Login = () => {
   const { handleSubmit, register, formState: { errors, isSubmitting }, reset } = useForm({ mode: "onChange" })
   const navigate = useNavigate()
   const location = useLocation()
+  const googleAuthFailed = new URLSearchParams(location.search).get("error") === "google_auth_failed"
 
   const onSubmit = async (data) => {
     try {
@@ -60,7 +62,7 @@ const Login = () => {
         </div>
 
         {/* Right side - form */}
-        <div className="flex w-full flex-col px-6 py-6 md:min-h-0 md:w-1/2 md:py-10">
+        <div className="flex w-full flex-col px-6 py-6 md:h-full md:min-h-0 md:w-1/2 md:overflow-y-auto md:py-10">
 
           {/* Desktop Logo + Heading */}
           <div className="hidden md:flex flex-col items-center mb-4 md:mb-6 space-y-2">
@@ -133,9 +135,14 @@ const Login = () => {
                 {isSubmitting ? "Signing in..." : "Login"} <ArrowRight size={18} />
               </button>
 
+              <GoogleAuthButton />
 
               {/* Error Message */}
-              <p className="text-red-500 mt-[-20px]">{loginError}</p>
+              {(loginError || googleAuthFailed) && (
+                <p className="text-red-500 mt-[-20px]">
+                  {loginError || "Google sign-in failed. Please try again."}
+                </p>
+              )}
 
 
               {/* Register */}

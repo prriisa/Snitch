@@ -7,10 +7,12 @@ import cors from "cors"
 import wishlistRoutes from "../router/wishlist.routes.js"
 import orderRouter from "../router/order.router.js"
 import allowedOrigins from "../config/allowedOrigins.js"
+import passport from "../config/passport.js"
 
 const app = express()
 
 app.use(express.json({ limit: "1mb" }))
+app.use(passport.initialize())
 app.use(cookieParser())
 app.use(cors({
     origin: allowedOrigins,

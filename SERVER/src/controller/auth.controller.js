@@ -2,6 +2,7 @@ import RegisterModel from "../model/auth.model.js"
 import mongoose from "mongoose"
 import bcrypt from "bcryptjs"
 import { createAccessToken, createRefreshToken, hashRefreshToken, readRefreshToken } from "../utils/auth.utils.js"
+import allowedOrigins from "../config/allowedOrigins.js"
 
 const addressFields = ["fullName", "phone", "address", "city", "state", "pincode"]
 const addressFieldLimits = {
@@ -12,6 +13,33 @@ const addressFieldLimits = {
     state: 80,
     pincode: 12
 }
+
+
+export const googleCallbackController = async (req, res) => {
+    const clientUrl = allowedOrigins[0]
+
+    try {
+        const user = req.user // passport 
+        const refreshToken = createRefreshToken(user._id, user.role)
+
+        await RegisterModel.findByIdAndUpdate(user._id, {
+            $set: { refreshTokenHash: hashRefreshToken(refreshToken) },
+            $unset: { refreshToken: 1 }
+        })
+
+        clearRefreshCookies(res)
+        res.cookie("refreshToken", refreshToken, refreshCookieOptions)
+
+        res.redirect(`${clientUrl}/?google_auth=success`)
+
+    } catch (error) {
+        console.error("Google OAuth callback error:", error)
+        res.redirect(`${clientUrl}/login?error=google_auth_failed`)
+    }
+
+
+}
+
 
 const validateSavedAddress = (input = {}) => {
     const address = {}
@@ -107,6 +135,12 @@ export const loginUserController = async (req, res) => {
         if (!isRegistered) {
             return res.status(400).json({
                 message: "Incorrect email or password"
+            })
+        }
+
+        if (!isRegistered.passwordHash) {
+            return res.status(400).json({
+                message: "This account uses Google sign-in .Use google sign up method"
             })
         }
 
@@ -415,37 +449,37 @@ export const setDefaultSavedAddressController = async (req, res) => {
 }
 
 export const logOutController = async (req, res) => {
-  try {
-    const userData = req.user
+    try {
+        const userData = req.user
 
-    if (!userData?.id) {
-      return res.status(400).json({
-        message: "Invalid token payload"
-      })
+        if (!userData?.id) {
+            return res.status(400).json({
+                message: "Invalid token payload"
+            })
+        }
+
+        const dbUser = await RegisterModel.findById(userData.id)
+
+        if (!dbUser) {
+            return res.status(404).json({
+                message: "User not found"
+            })
+        }
+
+        await RegisterModel.findByIdAndUpdate(dbUser._id, {
+            $set: { refreshTokenHash: null },
+            $unset: { refreshToken: 1 }
+        })
+        clearRefreshCookies(res)
+
+        return res.status(200).json({
+            message: "User logged out successfully"
+        })
+    } catch (error) {
+        console.error("Logout error:", error)
+
+        return res.status(500).json({
+            message: "Internal server error"
+        })
     }
-
-    const dbUser = await RegisterModel.findById(userData.id)
-
-    if (!dbUser) {
-      return res.status(404).json({
-        message: "User not found"
-      })
-    }
-
-    await RegisterModel.findByIdAndUpdate(dbUser._id, {
-      $set: { refreshTokenHash: null },
-      $unset: { refreshToken: 1 }
-    })
-    clearRefreshCookies(res)
-
-    return res.status(200).json({
-      message: "User logged out successfully"
-    })
-  } catch (error) {
-    console.error("Logout error:", error)
-
-    return res.status(500).json({
-      message: "Internal server error"
-    })
-  }
 }
