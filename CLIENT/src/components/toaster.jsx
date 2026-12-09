@@ -1,7 +1,7 @@
 import { Check, X } from "lucide-react";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import { hideToast } from "../state/toastSlice";
+import { hideToast } from "../shared/state/toastSlice";
 
 const PopupToast = ({ success, message }) => {
   const dispatch = useDispatch();

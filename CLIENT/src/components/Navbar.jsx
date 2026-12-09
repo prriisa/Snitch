@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { NavLink, useLocation, useNavigate } from "react-router";
 import { Bell } from "lucide-react";
-import useDebouncedThrottledValue from "../hooks/useDebouncedThrottledValue";
-import { useSellerNotifications } from "../../features/user/hooks/useSellerNotifications";
+import useDebouncedThrottledValue from "../shared/hooks/useDebouncedThrottledValue";
+import { useSellerNotifications } from "../features/user/hooks/useSellerNotifications";
 
 const Navbar = () => {
     const isAuthenticated = useSelector((state) => state.auth.isAuthenticated)

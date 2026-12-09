@@ -1,8 +1,8 @@
 import { Outlet, ScrollRestoration } from 'react-router'
-import Navbar from '../../../../shared/components/Navbar'
-import MobileBottomNav from '../../../../shared/components/MobileNav'
+import Navbar from '../../../../components/Navbar'
+import MobileBottomNav from '../../../../components/MobileNav'
 import { useSelector } from 'react-redux'
-import PopupToast from '../../../../shared/components/toaster'
+import PopupToast from '../../../../components/toaster'
 
 const MainLayout = () => {
   const toast = useSelector((state) => state.toast.toast)

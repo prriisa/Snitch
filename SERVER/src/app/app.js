@@ -6,6 +6,7 @@ import cartRoute from "../router/cart.routes.js"
 import cors from "cors"
 import wishlistRoutes from "../router/wishlist.routes.js"
 import orderRouter from "../router/order.router.js"
+import savedAddressRouter from "../router/savedAddress.router.js"
 import allowedOrigins from "../config/allowedOrigins.js"
 import passport from "../config/passport.js"
 
@@ -20,6 +21,7 @@ app.use(cors({
 }))
 
 app.use("/api/auth", authRouter)
+app.use("/api/auth/addresses", savedAddressRouter)
 
 app.use("/api/product", router)
 

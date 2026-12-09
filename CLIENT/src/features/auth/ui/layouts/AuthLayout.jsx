@@ -1,5 +1,5 @@
 import { Outlet } from "react-router"
-import PopupToast from "../../../../shared/components/toaster"
+import PopupToast from "../../../../components/toaster"
 import { useSelector } from "react-redux"
 
 const AuthLayout = () => {

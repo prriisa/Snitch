@@ -1,16 +1,11 @@
-import express, { Router } from "express"
+import { Router } from "express"
 import {
-    createSavedAddressController,
-    deleteSavedAddressController,
-    fetchSavedAddressesController,
     loginUserController,
     refreshTokenController,
     registerUserController,
     getMe,
     logOutController,
-    setDefaultSavedAddressController,
     updateMyProfileController,
-    updateSavedAddressController,
     googleCallbackController
 } from "../controller/auth.controller.js"
 import { loginValidator, registerValidator } from "../validator/auth.validator.js"
@@ -59,11 +54,6 @@ authRouter.post("/refresh", (req, res, next) => {
 
 authRouter.post("/me", authenticate, getMe)
 authRouter.patch("/me", authenticate, updateMyProfileController)
-authRouter.get("/addresses", authenticate, fetchSavedAddressesController)
-authRouter.post("/addresses", authenticate, createSavedAddressController)
-authRouter.patch("/addresses/:addressId", authenticate, updateSavedAddressController)
-authRouter.patch("/addresses/:addressId/default", authenticate, setDefaultSavedAddressController)
-authRouter.delete("/addresses/:addressId", authenticate, deleteSavedAddressController)
 
 authRouter.post("/logOut", authenticate, logOutController)
 
